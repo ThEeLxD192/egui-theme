@@ -51,6 +51,7 @@ fn tint(base: Color32, tint: Color32, amount: f32) -> Color32 {
 }
 
 /// The wallpaper palette's file (written by the bar's set-wallpaper.sh).
+#[cfg(not(windows))]
 fn palette_file() -> std::path::PathBuf {
     let state = std::env::var("XDG_STATE_HOME")
         .unwrap_or_else(|_| format!("{}/.local/state", std::env::var("HOME").unwrap_or_default()));
