@@ -2,7 +2,7 @@
 name = "egui-theme"
 version = "0.1.0"
 edition = "2024"
-description = "The Quickshell bar's colors and font for egui apps, on any platform (defaults where the bar is not)"
+description = "The desktop bar's colors (from the wallpaper) and font for egui apps, on any platform (defaults where the bar is not)"
 license = "MIT"
 
 [dependencies]

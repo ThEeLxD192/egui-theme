@@ -1,6 +1,7 @@
-//! The bar's colors, worked out the same way as Quickshell's theme/Theme.qml
-//! (~/.config/quickshell) from `$XDG_STATE_HOME/wallpaper-theme/colors.json`,
-//! and its font: apps drawn with egui look like the bar.
+//! The desktop's colors, worked out the same way as the bar's theme
+//! (github.com/ThEeLxD192/bar, src/theme.rs) from
+//! `$XDG_STATE_HOME/wallpaper-theme/colors.json`, and its font: apps drawn
+//! with egui look like the bar.
 //!
 //! On Windows the same palette is made from the accent color and light or
 //! dark mode chosen in Settings → Personalization → Colors (`windows`).
@@ -37,7 +38,8 @@ pub struct Colors {
 
 fn hex(value: &str) -> Option<Color32> {
     let v = value.strip_prefix('#')?;
-    if v.len() != 6 {
+    // ASCII only: slicing a multi-byte character would panic.
+    if v.len() != 6 || !v.is_ascii() {
         return None;
     }
     let c = |i: usize| u8::from_str_radix(&v[i..i + 2], 16).ok();
@@ -86,11 +88,11 @@ pub fn load() -> Colors {
     }
 }
 
-/// Theme.qml's rules over a palette with matugen's role names.
+/// The bar's rules over a palette with matugen's role names.
 fn from_palette(palette: &HashMap<String, String>, dark: bool) -> Colors {
     let pick = |role: &str, fallback: &str| palette.get(role).and_then(|v| hex(v)).unwrap_or_else(|| hex(fallback).unwrap());
     let accent = pick("accent_text", "#cba6f7");
-    // Theme.qml mixes 8% of the accent into the surfaces.
+    // The bar mixes 8% of the accent into the surfaces.
     let surface = |role: &str, fallback: &str| tint(pick(role, fallback), accent, 0.08);
     let surface1 = surface("outline_variant", "#45475a");
     Colors {
@@ -236,7 +238,16 @@ fn font_file(pattern: &str) -> Option<Vec<u8>> {
 /// The bar's font (JetBrainsMono Nerd Font, found with fontconfig) for
 /// everything, so the glyph icons work, plus its bold as the `BOLD` family;
 /// egui's own fonts as fallback.
+///
+/// Found and read once per program: apps call this for every new surface
+/// (each popup, each toast), and the copies share the font bytes instead of
+/// running fc-match and loading 5 MB again each time.
 pub fn fonts() -> egui::FontDefinitions {
+    static FONTS: std::sync::OnceLock<egui::FontDefinitions> = std::sync::OnceLock::new();
+    FONTS.get_or_init(find_fonts).clone()
+}
+
+fn find_fonts() -> egui::FontDefinitions {
     let mut fonts = fonts_from(font_file("JetBrainsMono Nerd Font"), font_file("JetBrainsMono Nerd Font:bold"));
     // Symbols the Nerd Font lacks (↵, ⏎...): Qt finds them in other fonts on
     // its own; egui only looks in the ones listed, so add one, last.
@@ -269,7 +280,8 @@ pub fn fonts_from(regular: Option<Vec<u8>>, bold_face: Option<Vec<u8>>) -> egui:
     fonts
 }
 
-/// Quickshell font sizes are in points; egui's in pixels (96 DPI).
+/// Font sizes given in points (as the Qt bar had them) to egui's pixels
+/// (96 DPI).
 pub fn pt(points: f32) -> f32 {
     points * 96.0 / 72.0
 }
