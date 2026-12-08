@@ -253,7 +253,7 @@ fn find_fonts() -> egui::FontDefinitions {
     // its own; egui only looks in the ones listed, so add one, last.
     if let Some(bytes) = font_file("DejaVu Sans Mono") {
         fonts.font_data.insert("fallback".into(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
-        for (_, list) in fonts.families.iter_mut() {
+        for list in fonts.families.values_mut() {
             list.push("fallback".into());
         }
     }
