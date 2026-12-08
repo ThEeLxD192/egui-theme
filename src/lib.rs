@@ -237,7 +237,16 @@ fn font_file(pattern: &str) -> Option<Vec<u8>> {
 /// everything, so the glyph icons work, plus its bold as the `BOLD` family;
 /// egui's own fonts as fallback.
 pub fn fonts() -> egui::FontDefinitions {
-    fonts_from(font_file("JetBrainsMono Nerd Font"), font_file("JetBrainsMono Nerd Font:bold"))
+    let mut fonts = fonts_from(font_file("JetBrainsMono Nerd Font"), font_file("JetBrainsMono Nerd Font:bold"));
+    // Symbols the Nerd Font lacks (↵, ⏎...): Qt finds them in other fonts on
+    // its own; egui only looks in the ones listed, so add one, last.
+    if let Some(bytes) = font_file("DejaVu Sans Mono") {
+        fonts.font_data.insert("fallback".into(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
+        for (_, list) in fonts.families.iter_mut() {
+            list.push("fallback".into());
+        }
+    }
+    fonts
 }
 
 /// Like `fonts`, with the font files given (e.g. built into the program).
